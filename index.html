@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Relevamiento de Infraestructura · CEM Esquina</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Serif:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --azul: #1a3a5c;
+  --azul-l: #e8f0f7;
+  --ocre: #c8922a;
+  --ocre-l: #fdf3e3;
+  --papel: #f8f5ee;
+  --tinta: #1c1c1c;
+  --gris: #5a5a5a;
+  --gris-l: #e8e4dc;
+  --verde: #2e7d32;
+  --verde-l: #e8f5e9;
+  --rojo: #a32d2d;
+  --rojo-l: #fde8e8;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'IBM Plex Sans', sans-serif; background: var(--papel); color: var(--tinta); font-size: 15px; }
+
+.wrap { max-width: 720px; margin: 0 auto; padding: 40px 24px 80px; }
+
+/* HEADER */
+.header { border-bottom: 2px solid var(--azul); padding-bottom: 20px; margin-bottom: 36px; }
+.cem-tag { font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--ocre); letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 8px; }
+.header-titulo { font-family: 'IBM Plex Serif', serif; font-size: 26px; font-weight: 500; color: var(--azul); line-height: 1.2; margin-bottom: 8px; }
+.header-desc { font-size: 13px; color: var(--gris); line-height: 1.6; max-width: 560px; }
+
+/* PROGRESO */
+.progress-bar { display: flex; gap: 3px; margin-bottom: 32px; }
+.pb-step { flex: 1; height: 4px; background: var(--gris-l); border-radius: 2px; transition: background 0.2s; }
+.pb-step.active { background: var(--azul); }
+.pb-step.done { background: var(--ocre); }
+
+/* SECCIONES */
+.seccion { display: none; }
+.seccion.visible { display: block; }
+
+.sec-label { font-family: 'IBM Plex Mono', monospace; font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ocre); margin-bottom: 6px; }
+.sec-titulo { font-family: 'IBM Plex Serif', serif; font-size: 20px; font-weight: 500; color: var(--azul); margin-bottom: 6px; }
+.sec-desc { font-size: 13px; color: var(--gris); line-height: 1.6; margin-bottom: 24px; }
+
+/* CAMPOS */
+.campo { margin-bottom: 20px; }
+.campo label { display: block; font-size: 13px; font-weight: 500; color: var(--azul); margin-bottom: 6px; line-height: 1.4; }
+.campo .hint { font-size: 12px; color: var(--gris); margin-bottom: 6px; }
+.campo input, .campo select, .campo textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--gris-l);
+  background: #fff;
+  font-family: 'IBM Plex Sans', sans-serif;
+  font-size: 14px;
+  color: var(--tinta);
+  outline: none;
+  transition: border-color 0.15s;
+  border-radius: 0;
+}
+.campo input:focus, .campo select:focus, .campo textarea:focus { border-color: var(--azul); }
+.campo textarea { resize: vertical; min-height: 80px; }
+.campo select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%235a5a5a' stroke-width='1.5' fill='none'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; padding-right: 32px; }
+
+.campo-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 560px) { .campo-row { grid-template-columns: 1fr; } }
+
+/* TABLA EQUIPOS */
+.tabla-equipos { width: 100%; border-collapse: collapse; margin-bottom: 12px; font-size: 13px; }
+.tabla-equipos th { font-family: 'IBM Plex Mono', monospace; font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--gris); padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--gris-l); background: #f0ede6; }
+.tabla-equipos td { padding: 8px 6px; border-bottom: 1px solid var(--gris-l); vertical-align: middle; }
+.tabla-equipos input, .tabla-equipos select { border: 1px solid var(--gris-l); padding: 6px 8px; font-size: 12px; font-family: 'IBM Plex Sans', sans-serif; width: 100%; background: #fff; }
+.tabla-equipos select { padding-right: 24px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='7' viewBox='0 0 10 7'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%235a5a5a' stroke-width='1.5' fill='none'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 8px center; appearance: none; }
+.btn-add { font-size: 12px; font-family: 'IBM Plex Mono', monospace; color: var(--azul); background: none; border: 1px dashed var(--gris-l); padding: 6px 14px; cursor: pointer; letter-spacing: 0.04em; transition: all 0.12s; }
+.btn-add:hover { border-color: var(--azul); }
+.btn-remove { background: none; border: none; color: var(--gris); cursor: pointer; font-size: 14px; padding: 0 4px; }
+.btn-remove:hover { color: var(--rojo); }
+
+/* RADIO / CHECK */
+.opciones { display: flex; flex-direction: column; gap: 8px; }
+.opcion { display: flex; align-items: center; gap: 10px; cursor: pointer; padding: 8px 12px; border: 1px solid var(--gris-l); background: #fff; transition: all 0.12s; }
+.opcion:hover { border-color: var(--azul); }
+.opcion input[type=radio], .opcion input[type=checkbox] { accent-color: var(--azul); width: 16px; height: 16px; flex-shrink: 0; }
+.opcion span { font-size: 13px; color: var(--tinta); }
+.opciones-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+
+/* INTERNET BLOCK */
+.internet-item { border: 1px solid var(--gris-l); background: #fff; padding: 14px 16px; margin-bottom: 8px; }
+.internet-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.internet-num { font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--ocre); }
+
+/* NAVEGACION */
+.nav-bottom { display: flex; justify-content: space-between; align-items: center; margin-top: 32px; padding-top: 20px; border-top: 1px solid var(--gris-l); }
+.btn-nav { font-family: 'IBM Plex Sans', sans-serif; font-size: 13px; font-weight: 500; padding: 10px 24px; border: none; cursor: pointer; transition: all 0.12s; }
+.btn-prev { background: var(--papel); color: var(--gris); border: 1px solid var(--gris-l); }
+.btn-prev:hover { border-color: var(--azul); color: var(--azul); }
+.btn-next { background: var(--azul); color: #fff; }
+.btn-next:hover { opacity: 0.9; }
+.btn-submit { background: var(--ocre); color: #fff; font-size: 14px; padding: 12px 32px; }
+.btn-submit:hover { opacity: 0.9; }
+.nav-paso { font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--gris); letter-spacing: 0.05em; }
+
+/* RESUMEN */
+.resumen-bloque { background: var(--azul-l); border: 1px solid var(--azul); padding: 20px; margin-bottom: 16px; }
+.resumen-titulo { font-size: 13px; font-weight: 600; color: var(--azul); margin-bottom: 10px; }
+.resumen-item { font-size: 13px; color: var(--gris); display: flex; gap: 8px; margin-bottom: 4px; }
+.resumen-item::before { content: "—"; color: var(--ocre); flex-shrink: 0; }
+
+/* CONFIRMACION */
+.confirmacion { text-align: center; padding: 40px 20px; display: none; }
+.confirmacion.visible { display: block; }
+.conf-icon { font-size: 48px; margin-bottom: 16px; }
+.conf-titulo { font-family: 'IBM Plex Serif', serif; font-size: 24px; color: var(--azul); margin-bottom: 10px; }
+.conf-texto { font-size: 14px; color: var(--gris); line-height: 1.7; max-width: 440px; margin: 0 auto; }
+
+/* DIVISOR */
+.divisor { height: 1px; background: var(--gris-l); margin: 20px 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="header">
+    <div class="cem-tag">CEM · Municipalidad de Esquina · 2026</div>
+    <div class="header-titulo">Relevamiento de infraestructura</div>
+    <p class="header-desc">Este formulario es para que cada dirección registre su situación actual de equipamiento tecnológico, conectividad, espacio físico y movilidad. La información va a ser consolidada por el CEM y elevada a la conducción.</p>
+  </div>
+
+  <div class="progress-bar" id="progreso">
+    <div class="pb-step active" id="pb-0"></div>
+    <div class="pb-step" id="pb-1"></div>
+    <div class="pb-step" id="pb-2"></div>
+    <div class="pb-step" id="pb-3"></div>
+    <div class="pb-step" id="pb-4"></div>
+  </div>
+
+  <!-- PASO 0: IDENTIFICACIÓN -->
+  <div class="seccion visible" id="paso-0">
+    <div class="sec-label">Paso 1 de 5</div>
+    <div class="sec-titulo">¿Quién completa este formulario?</div>
+    <p class="sec-desc">Datos básicos de la dirección y la persona que carga la información.</p>
+
+    <div class="campo">
+      <label>Secretaría <span style="color:var(--rojo)">*</span></label>
+      <select id="secretaria" required>
+        <option value="">Seleccioná una secretaría</option>
+        <option>Secretaría de Coordinación General</option>
+        <option>Secretaría de Gobierno</option>
+        <option>Secretaría de Hacienda</option>
+        <option>Secretaría de Salud y Acción Social</option>
+        <option>Secretaría de Turismo</option>
+        <option>Secretaría de Obras Públicas</option>
+        <option>Asesoría Letrada</option>
+      </select>
+    </div>
+
+    <div class="campo">
+      <label>Dirección / área <span style="color:var(--rojo)">*</span></label>
+      <input type="text" id="direccion" placeholder="Ej: Dirección de Tránsito" required>
+    </div>
+
+    <div class="campo-row">
+      <div class="campo">
+        <label>Nombre de quien completa <span style="color:var(--rojo)">*</span></label>
+        <input type="text" id="nombre" placeholder="Nombre y apellido" required>
+      </div>
+      <div class="campo">
+        <label>Cargo</label>
+        <input type="text" id="cargo" placeholder="Ej: Director/a">
+      </div>
+    </div>
+
+    <div class="campo">
+      <label>Cantidad de personas que trabajan en el área</label>
+      <input type="number" id="personal" placeholder="Número aproximado" min="1">
+    </div>
+
+    <div class="nav-bottom">
+      <span class="nav-paso">1 / 5</span>
+      <button class="btn-nav btn-next" onclick="siguiente(0)">Continuar →</button>
+    </div>
+  </div>
+
+  <!-- PASO 1: EQUIPAMIENTO -->
+  <div class="seccion" id="paso-1">
+    <div class="sec-label">Paso 2 de 5</div>
+    <div class="sec-titulo">Equipamiento informático actual</div>
+    <p class="sec-desc">Listá las computadoras (y otros equipos si aplica) que tiene el área. Si son iguales, podés agruparlas.</p>
+
+    <table class="tabla-equipos" id="tabla-equipos">
+      <thead>
+        <tr>
+          <th>Tipo</th>
+          <th>Cantidad</th>
+          <th>Antigüedad aprox.</th>
+          <th>Estado / urgencia de reemplazo</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="equipos-body">
+        <tr>
+          <td>
+            <select>
+              <option>PC de escritorio</option>
+              <option>Notebook</option>
+              <option>Tablet</option>
+              <option>Impresora</option>
+              <option>Otro</option>
+            </select>
+          </td>
+          <td><input type="number" min="1" value="1" style="width:70px;"></td>
+          <td>
+            <select>
+              <option>Menos de 2 años</option>
+              <option>2 a 5 años</option>
+              <option>5 a 10 años</option>
+              <option>Más de 10 años</option>
+              <option>No sé</option>
+            </select>
+          </td>
+          <td>
+            <select>
+              <option>Funciona bien</option>
+              <option>Funciona con dificultades</option>
+              <option>Urgente reemplazar</option>
+              <option>Fuera de servicio</option>
+            </select>
+          </td>
+          <td><button class="btn-remove" onclick="quitarFila(this)" title="Quitar">✕</button></td>
+        </tr>
+      </tbody>
+    </table>
+    <button class="btn-add" onclick="agregarEquipo()">+ Agregar equipo</button>
+
+    <div class="divisor"></div>
+
+    <div class="campo">
+      <label>¿Tienen cuentas de correo institucional (@esquina.gob.ar o similar)?</label>
+      <div class="opciones opciones-row">
+        <label class="opcion"><input type="radio" name="correo" value="si"><span>Sí, todos</span></label>
+        <label class="opcion"><input type="radio" name="correo" value="algunos"><span>Algunos</span></label>
+        <label class="opcion"><input type="radio" name="correo" value="no"><span>No</span></label>
+        <label class="opcion"><input type="radio" name="correo" value="ns"><span>No sé</span></label>
+      </div>
+    </div>
+
+    <div class="campo">
+      <label>¿Qué necesitarían en términos de equipamiento que hoy no tienen?</label>
+      <div class="hint">Tipo de equipo, cantidad estimada, para qué lo usarían.</div>
+      <textarea id="necesidades-equipos" placeholder="Ej: Necesitamos 2 notebooks para trabajo en territorio, las PCs actuales no sirven para ningún sistema online..."></textarea>
+    </div>
+
+    <div class="nav-bottom">
+      <button class="btn-nav btn-prev" onclick="anterior(1)">← Atrás</button>
+      <span class="nav-paso">2 / 5</span>
+      <button class="btn-nav btn-next" onclick="siguiente(1)">Continuar →</button>
+    </div>
+  </div>
+
+  <!-- PASO 2: CONECTIVIDAD -->
+  <div class="seccion" id="paso-2">
+    <div class="sec-label">Paso 3 de 5</div>
+    <div class="sec-titulo">Conectividad a internet</div>
+    <p class="sec-desc">Contanos cómo es la conexión en los lugares donde trabaja el área.</p>
+
+    <div class="campo">
+      <label>¿El área trabaja en más de un lugar físico?</label>
+      <div class="opciones opciones-row">
+        <label class="opcion"><input type="radio" name="multilugar" value="no" onclick="toggleMultilugar(false)"><span>No, solo un lugar</span></label>
+        <label class="opcion"><input type="radio" name="multilugar" value="si" onclick="toggleMultilugar(true)"><span>Sí, varios lugares</span></label>
+      </div>
+    </div>
+
+    <div id="bloque-internet">
+      <div class="internet-item">
+        <div class="internet-header">
+          <span class="internet-num">Lugar principal</span>
+        </div>
+        <div class="campo">
+          <label>¿Cómo se llama o cómo describirías este lugar? <span style="color:var(--rojo)">*</span></label>
+          <input type="text" placeholder="Ej: Oficina en la Municipalidad, CIC barrio Bicentenario...">
+        </div>
+        <div class="campo">
+          <label>¿Tienen conexión a internet?</label>
+          <div class="opciones opciones-row">
+            <label class="opcion"><input type="radio" name="inet-0" value="si"><span>Sí</span></label>
+            <label class="opcion"><input type="radio" name="inet-0" value="no"><span>No</span></label>
+          </div>
+        </div>
+        <div class="campo">
+          <label>Tipo de conexión</label>
+          <select>
+            <option value="">Seleccioná</option>
+            <option>Fibra óptica / banda ancha estable</option>
+            <option>ADSL / cable (estable)</option>
+            <option>4G / datos móviles</option>
+            <option>Wi-Fi compartida con otras áreas</option>
+            <option>Conexión muy inestable o lenta</option>
+            <option>No tenemos</option>
+          </select>
+        </div>
+        <div class="campo">
+          <label>¿Cómo afecta la conectividad actual al trabajo?</label>
+          <div class="opciones">
+            <label class="opcion"><input type="radio" name="impacto-0" value="ok"><span>No afecta, funciona bien</span></label>
+            <label class="opcion"><input type="radio" name="impacto-0" value="parcial"><span>Afecta en algunos momentos</span></label>
+            <label class="opcion"><input type="radio" name="impacto-0" value="mucho"><span>Afecta bastante — perdemos tiempo o no podemos usar sistemas</span></label>
+            <label class="opcion"><input type="radio" name="impacto-0" value="sin"><span>No tenemos y necesitamos</span></label>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="bloque-otros-lugares" style="display:none;">
+      <div id="otros-lugares-lista"></div>
+      <button class="btn-add" onclick="agregarLugar()">+ Agregar otro lugar</button>
+    </div>
+
+    <div class="divisor"></div>
+
+    <div class="campo">
+      <label>¿Qué mejorarían en términos de conectividad?</label>
+      <textarea id="mejoras-inet" placeholder="Ej: Necesitamos conexión estable en el CIC, ahora usamos datos del celular personal para cargar el sistema..."></textarea>
+    </div>
+
+    <div class="nav-bottom">
+      <button class="btn-nav btn-prev" onclick="anterior(2)">← Atrás</button>
+      <span class="nav-paso">3 / 5</span>
+      <button class="btn-nav btn-next" onclick="siguiente(2)">Continuar →</button>
+    </div>
+  </div>
+
+  <!-- PASO 3: ESPACIO FÍSICO -->
+  <div class="seccion" id="paso-3">
+    <div class="sec-label">Paso 4 de 5</div>
+    <div class="sec-titulo">Espacio físico</div>
+    <p class="sec-desc">Contanos dónde están trabajando actualmente y qué necesitarían.</p>
+
+    <div class="campo">
+      <label>¿Dónde funciona el área actualmente? <span style="color:var(--rojo)">*</span></label>
+      <input type="text" id="ubicacion-actual" placeholder="Ej: Planta baja de la Municipalidad, ala norte">
+    </div>
+
+    <div class="campo">
+      <label>¿Cómo es el espacio actual?</label>
+      <div class="opciones">
+        <label class="opcion"><input type="radio" name="espacio" value="ok"><span>Adecuado para el trabajo del área</span></label>
+        <label class="opcion"><input type="radio" name="espacio" value="justo"><span>Justo — alcanza pero con dificultades</span></label>
+        <label class="opcion"><input type="radio" name="espacio" value="insuficiente"><span>Insuficiente para las tareas y el equipo</span></label>
+        <label class="opcion"><input type="radio" name="espacio" value="inadecuado"><span>Inadecuado para atender al público o trabajar</span></label>
+      </div>
+    </div>
+
+    <div class="campo">
+      <label>Estado y mantenimiento del espacio</label>
+      <div class="opciones">
+        <label class="opcion"><input type="radio" name="mantenimiento" value="excelente"><span>Excelente — en buenas condiciones generales</span></label>
+        <label class="opcion"><input type="radio" name="mantenimiento" value="bueno"><span>Bueno — algún detalle menor pero sin urgencia</span></label>
+        <label class="opcion"><input type="radio" name="mantenimiento" value="regular"><span>Regular — tiene problemas que afectan el trabajo</span></label>
+        <label class="opcion"><input type="radio" name="mantenimiento" value="urgente" onclick="toggleMant(true)"><span>Necesita mantenimiento urgente</span></label>
+      </div>
+    </div>
+
+    <div class="campo" id="campo-mant" style="display:none;">
+      <label>¿Qué tipo de mantenimiento necesita con urgencia?</label>
+      <div class="hint">Ej: humedad, instalación eléctrica, techo, pintura, baños, etc.</div>
+      <textarea id="tipo-mant" placeholder="Describí qué hay que arreglar..."></textarea>
+    </div>
+
+    <div class="campo">
+      <label>¿Qué limitaciones concretas genera el espacio actual?</label>
+      <div class="hint">Por ejemplo: no hay sala para atender, no hay lugar para archivar, hay humedad, no hay privacidad para casos sensibles, etc.</div>
+      <textarea id="limitaciones-espacio" placeholder="Contá con tus palabras qué problemas genera el espacio actual..."></textarea>
+    </div>
+
+    <div class="campo">
+      <label>¿Qué necesitarían y para qué?</label>
+      <textarea id="necesidades-espacio" placeholder="Ej: Un consultorio separado para atención de casos de violencia, ahora atendemos en un espacio abierto sin privacidad..."></textarea>
+    </div>
+
+    <div class="nav-bottom">
+      <button class="btn-nav btn-prev" onclick="anterior(3)">← Atrás</button>
+      <span class="nav-paso">4 / 5</span>
+      <button class="btn-nav btn-next" onclick="siguiente(3)">Continuar →</button>
+    </div>
+  </div>
+
+  <!-- PASO 4: MOVILIDAD -->
+  <div class="seccion" id="paso-4">
+    <div class="sec-label">Paso 5 de 5</div>
+    <div class="sec-titulo">Movilidad</div>
+    <p class="sec-desc">Contanos si el área usa vehículos y cómo está esa situación.</p>
+
+    <div class="campo">
+      <label>¿El área necesita movilidad para hacer su trabajo?</label>
+      <div class="opciones opciones-row">
+        <label class="opcion"><input type="radio" name="necesita-mov" value="si" onclick="toggleMovilidad(true)"><span>Sí</span></label>
+        <label class="opcion"><input type="radio" name="necesita-mov" value="no" onclick="toggleMovilidad(false)"><span>No</span></label>
+      </div>
+    </div>
+
+    <div id="bloque-movilidad">
+
+      <div class="campo">
+        <label>¿Actualmente tienen vehículo asignado o de uso habitual?</label>
+        <div class="opciones">
+          <label class="opcion"><input type="radio" name="tiene-vehiculo" value="propio" onclick="toggleVehiculos(true)"><span>Sí, tienen vehículo asignado al área</span></label>
+          <label class="opcion"><input type="radio" name="tiene-vehiculo" value="compartido" onclick="toggleVehiculos(true)"><span>Usan vehículo compartido con otras áreas</span></label>
+          <label class="opcion"><input type="radio" name="tiene-vehiculo" value="personal" onclick="toggleVehiculos(true)"><span>Usan vehículo personal de algún agente</span></label>
+          <label class="opcion"><input type="radio" name="tiene-vehiculo" value="no" onclick="toggleVehiculos(false)"><span>No tienen movilidad</span></label>
+        </div>
+      </div>
+
+      <div id="bloque-vehiculos" style="display:none;">
+        <div class="campo">
+          <label>¿Qué vehículos usan? Listá tipo y dominio</label>
+          <div class="hint">Ej: Camioneta Ford Ranger — dominio ABC123. Si no sabés el dominio, ponés el tipo nomás.</div>
+          <table class="tabla-equipos" id="tabla-vehiculos">
+            <thead><tr><th>Tipo de vehículo</th><th>Dominio / identificación</th><th></th></tr></thead>
+            <tbody id="vehiculos-body">
+              <tr>
+                <td><select><option>Auto</option><option>Camioneta</option><option>Moto</option><option>Utilitario / furgón</option><option>Camión</option><option>Otro</option></select></td>
+                <td><input type="text" placeholder="Ej: ABC 123"></td>
+                <td><button class="btn-remove" onclick="quitarFila(this)">✕</button></td>
+              </tr>
+            </tbody>
+          </table>
+          <button class="btn-add" onclick="agregarVehiculo()">+ Agregar vehículo</button>
+        </div>
+
+        <div class="campo">
+          <label>¿Cómo accede el área al vehículo?</label>
+          <div class="opciones">
+            <label class="opcion"><input type="radio" name="acceso-vehiculo" value="llave"><span>Tienen la llave siempre disponible</span></label>
+            <label class="opcion"><input type="radio" name="acceso-vehiculo" value="pide"><span>Tienen que pedírselo a alguien</span></label>
+            <label class="opcion"><input type="radio" name="acceso-vehiculo" value="agenda"><span>Se agenda con otras áreas que lo comparten</span></label>
+            <label class="opcion"><input type="radio" name="acceso-vehiculo" value="personal"><span>Es de un agente y lo usa cuando puede</span></label>
+            <label class="opcion"><input type="radio" name="acceso-vehiculo" value="otro"><span>Otro</span></label>
+          </div>
+        </div>
+      </div>
+
+      <div class="campo">
+        <label>¿Con qué frecuencia necesitan movilidad?</label>
+        <div class="opciones">
+          <label class="opcion"><input type="radio" name="frecuencia-mov" value="todos-turnos"><span>Todos los días y en todos los turnos</span></label>
+          <label class="opcion"><input type="radio" name="frecuencia-mov" value="todos-un-turno"><span>Todos los días, un solo turno</span></label>
+          <label class="opcion"><input type="radio" name="frecuencia-mov" value="varias-semana"><span>Varias veces por semana</span></label>
+          <label class="opcion"><input type="radio" name="frecuencia-mov" value="eventual"><span>Eventualmente, según necesidad</span></label>
+          <label class="opcion"><input type="radio" name="frecuencia-mov" value="otro"><span>Otro</span></label>
+        </div>
+      </div>
+
+      <div class="campo">
+        <label>¿Para qué usan (o necesitarían) la movilidad?</label>
+        <div class="hint">Marcá todas las que apliquen.</div>
+        <div class="opciones">
+          <label class="opcion"><input type="checkbox"><span>Inspecciones y fiscalización en la ciudad</span></label>
+          <label class="opcion"><input type="checkbox"><span>Trabajo territorial en barrios</span></label>
+          <label class="opcion"><input type="checkbox"><span>Llegada a parajes rurales o localidades cercanas</span></label>
+          <label class="opcion"><input type="checkbox"><span>Traslado de materiales o insumos</span></label>
+          <label class="opcion"><input type="checkbox"><span>Gestiones fuera del municipio (provincia, nación)</span></label>
+          <label class="opcion"><input type="checkbox"><span>Otro</span></label>
+        </div>
+      </div>
+
+      <div class="campo">
+        <label>¿Cómo afecta la situación de movilidad al trabajo del área?</label>
+        <textarea id="impacto-movilidad" placeholder="Ej: No podemos responder denuncias rápido porque no tenemos vehículo propio. Tenemos que pedir prestado y no siempre está disponible..."></textarea>
+      </div>
+
+      <div class="campo">
+        <label>¿Qué necesitarían concretamente?</label>
+        <textarea id="necesidades-movilidad" placeholder="Ej: Un vehículo liviano propio del área para hacer inspecciones diarias..."></textarea>
+      </div>
+
+    </div>
+
+    <div class="divisor"></div>
+
+    <div class="campo">
+      <label>¿Hay algo más que quieras agregar sobre las condiciones de trabajo del área?</label>
+      <textarea id="observaciones" placeholder="Cualquier cosa que no haya entrado en las preguntas anteriores..."></textarea>
+    </div>
+
+    <div class="nav-bottom">
+      <button class="btn-nav btn-prev" onclick="anterior(4)">← Atrás</button>
+      <span class="nav-paso">5 / 5</span>
+      <button class="btn-nav btn-submit" onclick="enviar()">Enviar relevamiento ✓</button>
+    </div>
+  </div>
+
+  <!-- CONFIRMACIÓN -->
+  <div class="confirmacion" id="confirmacion">
+    <div class="conf-icon">✓</div>
+    <div class="conf-titulo">Relevamiento enviado</div>
+    <p class="conf-texto">Gracias. El CEM va a consolidar la información de todas las áreas y elevarla a la conducción. Si tenés alguna duda o algo para agregar, podés escribirnos directamente.</p>
+    <div style="margin-top:28px;font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--gris);letter-spacing:0.05em;">CENTRO ESTADÍSTICO MUNICIPAL · ESQUINA 2026</div>
+  </div>
+
+</div>
+
+<script>
+const ENDPOINT = 'https://script.google.com/macros/s/AKfycbwwHAgl8-b0FvClHALcErgC8y0YyeWTbDMasRJI-FfVnQuLUBBy7sB1oRzw0oOMPMwm/exec';
+
+let pasoActual = 0;
+const totalPasos = 5;
+
+function actualizar() {
+  document.querySelectorAll('.seccion').forEach((s,i) => {
+    s.classList.toggle('visible', i === pasoActual);
+  });
+  document.querySelectorAll('.pb-step').forEach((p,i) => {
+    p.classList.remove('active','done');
+    if (i === pasoActual) p.classList.add('active');
+    if (i < pasoActual) p.classList.add('done');
+  });
+}
+
+function siguiente(desde) {
+  if (desde === 0) {
+    if (!document.getElementById('secretaria').value || !document.getElementById('direccion').value || !document.getElementById('nombre').value) {
+      alert('Completá los campos obligatorios antes de continuar.');
+      return;
+    }
+  }
+  pasoActual = desde + 1;
+  actualizar();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function anterior(desde) {
+  pasoActual = desde - 1;
+  actualizar();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function enviar() {
+  // Recolectar todos los datos del formulario
+  const data = {};
+
+  // Identificación
+  data.secretaria = document.getElementById('secretaria').value;
+  data.direccion = document.getElementById('direccion').value;
+  data.nombre = document.getElementById('nombre').value;
+  data.cargo = document.getElementById('cargo').value;
+  data.personal = document.getElementById('personal').value;
+
+  // Equipamiento
+  const equipos = [];
+  document.querySelectorAll('#equipos-body tr').forEach(fila => {
+    const selects = fila.querySelectorAll('select');
+    const inputs = fila.querySelectorAll('input[type=number]');
+    if (selects.length >= 3) {
+      equipos.push({
+        tipo: selects[0].value,
+        cantidad: inputs[0] ? inputs[0].value : '',
+        antiguedad: selects[1].value,
+        estado: selects[2].value
+      });
+    }
+  });
+  data.equipos = equipos;
+  const correoChecked = document.querySelector('input[name="correo"]:checked');
+  data.correo = correoChecked ? correoChecked.value : '';
+  data.necesidades_equipos = document.getElementById('necesidades-equipos').value;
+
+  // Conectividad — lugar principal
+  const lugares = [];
+  const lugarPrincipal = {};
+  lugarPrincipal.nombre = document.querySelector('#bloque-internet input[type=text]') ? document.querySelector('#bloque-internet input[type=text]').value : 'Lugar principal';
+  const inetPrincipal = document.querySelector('input[name="inet-0"]:checked');
+  lugarPrincipal.tiene_internet = inetPrincipal ? inetPrincipal.value : '';
+  const tipoPrincipal = document.querySelector('#bloque-internet select');
+  lugarPrincipal.tipo_conexion = tipoPrincipal ? tipoPrincipal.value : '';
+  const impactoPrincipal = document.querySelector('input[name="impacto-0"]:checked');
+  lugarPrincipal.impacto = impactoPrincipal ? impactoPrincipal.value : '';
+  lugares.push(lugarPrincipal);
+  // Lugares adicionales
+  document.querySelectorAll('#otros-lugares-lista .internet-item').forEach((item, i) => {
+    const n = i + 1;
+    const lugar = {};
+    const textos = item.querySelectorAll('input[type=text]');
+    lugar.nombre = textos[0] ? textos[0].value : '';
+    const inetCheck = item.querySelector(`input[name="inet-${n}"]:checked`);
+    lugar.tiene_internet = inetCheck ? inetCheck.value : '';
+    const tipoSel = item.querySelector('select');
+    lugar.tipo_conexion = tipoSel ? tipoSel.value : '';
+    lugares.push(lugar);
+  });
+  data.lugares_internet = lugares;
+  data.mejoras_inet = document.getElementById('mejoras-inet').value;
+
+  // Espacio físico
+  data.ubicacion_actual = document.getElementById('ubicacion-actual').value;
+  const espacioCheck = document.querySelector('input[name="espacio"]:checked');
+  data.adecuacion_espacio = espacioCheck ? espacioCheck.value : '';
+  const mantCheck = document.querySelector('input[name="mantenimiento"]:checked');
+  data.estado_mantenimiento = mantCheck ? mantCheck.value : '';
+  data.tipo_mantenimiento = document.getElementById('tipo-mant') ? document.getElementById('tipo-mant').value : '';
+  data.limitaciones_espacio = document.getElementById('limitaciones-espacio').value;
+  data.necesidades_espacio = document.getElementById('necesidades-espacio').value;
+
+  // Movilidad
+  const necMovCheck = document.querySelector('input[name="necesita-mov"]:checked');
+  data.necesita_movilidad = necMovCheck ? necMovCheck.value : '';
+  const tieneVehCheck = document.querySelector('input[name="tiene-vehiculo"]:checked');
+  data.tiene_vehiculo = tieneVehCheck ? tieneVehCheck.value : '';
+  const accesVehCheck = document.querySelector('input[name="acceso-vehiculo"]:checked');
+  data.acceso_vehiculo = accesVehCheck ? accesVehCheck.value : '';
+  const frecMovCheck = document.querySelector('input[name="frecuencia-mov"]:checked');
+  data.frecuencia_movilidad = frecMovCheck ? frecMovCheck.value : '';
+  const usos = [];
+  document.querySelectorAll('#bloque-movilidad input[type=checkbox]:checked').forEach(cb => {
+    usos.push(cb.closest('.opcion').querySelector('span').textContent);
+  });
+  data.usos_movilidad = usos;
+  // Vehículos
+  const vehiculos = [];
+  if (document.getElementById('vehiculos-body')) {
+    document.querySelectorAll('#vehiculos-body tr').forEach(fila => {
+      const sel = fila.querySelector('select');
+      const inp = fila.querySelector('input[type=text]');
+      if (sel) vehiculos.push({ tipo: sel.value, dominio: inp ? inp.value : '' });
+    });
+  }
+  data.vehiculos = vehiculos;
+  data.impacto_movilidad = document.getElementById('impacto-movilidad') ? document.getElementById('impacto-movilidad').value : '';
+  data.necesidades_movilidad = document.getElementById('necesidades-movilidad') ? document.getElementById('necesidades-movilidad').value : '';
+  data.observaciones = document.getElementById('observaciones').value;
+
+  // Mostrar estado de envío
+  const btnSubmit = document.querySelector('.btn-submit');
+  btnSubmit.textContent = 'Enviando...';
+  btnSubmit.disabled = true;
+
+  fetch(ENDPOINT, {
+    method: 'POST',
+    mode: 'no-cors',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data)
+  })
+  .then(() => {
+    document.querySelectorAll('.seccion').forEach(s => s.classList.remove('visible'));
+    document.getElementById('confirmacion').classList.add('visible');
+    document.querySelectorAll('.pb-step').forEach(p => p.classList.add('done'));
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  })
+  .catch(() => {
+    // no-cors siempre resuelve, pero por si acaso
+    document.querySelectorAll('.seccion').forEach(s => s.classList.remove('visible'));
+    document.getElementById('confirmacion').classList.add('visible');
+    document.querySelectorAll('.pb-step').forEach(p => p.classList.add('done'));
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+}
+
+function agregarEquipo() {
+  const tbody = document.getElementById('equipos-body');
+  const fila = document.createElement('tr');
+  fila.innerHTML = `
+    <td><select><option>PC de escritorio</option><option>Notebook</option><option>Tablet</option><option>Impresora</option><option>Otro</option></select></td>
+    <td><input type="number" min="1" value="1" style="width:70px;"></td>
+    <td><select><option>Menos de 2 años</option><option>2 a 5 años</option><option>5 a 10 años</option><option>Más de 10 años</option><option>No sé</option></select></td>
+    <td><select><option>Funciona bien</option><option>Funciona con dificultades</option><option>Urgente reemplazar</option><option>Fuera de servicio</option></select></td>
+    <td><button class="btn-remove" onclick="quitarFila(this)" title="Quitar">✕</button></td>
+  `;
+  tbody.appendChild(fila);
+}
+
+function quitarFila(btn) {
+  const fila = btn.closest('tr');
+  if (document.getElementById('equipos-body').rows.length > 1) fila.remove();
+}
+
+let lugarCount = 1;
+function toggleMultilugar(si) {
+  document.getElementById('bloque-otros-lugares').style.display = si ? 'block' : 'none';
+}
+
+function agregarLugar() {
+  lugarCount++;
+  const lista = document.getElementById('otros-lugares-lista');
+  const div = document.createElement('div');
+  div.className = 'internet-item';
+  div.innerHTML = `
+    <div class="internet-header">
+      <span class="internet-num">Lugar ${lugarCount}</span>
+      <button class="btn-remove" onclick="this.closest('.internet-item').remove()">✕</button>
+    </div>
+    <div class="campo"><label>¿Cómo se llama o cómo describirías este lugar?</label><input type="text" placeholder="Ej: CIC barrio Bicentenario, depósito, sala territorial..."></div>
+    <div class="campo"><label>¿Tienen conexión a internet?</label>
+      <div class="opciones opciones-row">
+        <label class="opcion"><input type="radio" name="inet-${lugarCount}" value="si"><span>Sí</span></label>
+        <label class="opcion"><input type="radio" name="inet-${lugarCount}" value="no"><span>No</span></label>
+      </div>
+    </div>
+    <div class="campo"><label>Tipo de conexión</label>
+      <select><option value="">Seleccioná</option><option>Fibra óptica / banda ancha estable</option><option>ADSL / cable (estable)</option><option>4G / datos móviles</option><option>Wi-Fi compartida con otras áreas</option><option>Conexión muy inestable o lenta</option><option>No tenemos</option></select>
+    </div>
+  `;
+  lista.appendChild(div);
+}
+
+function toggleMovilidad(si) {
+  document.getElementById('bloque-movilidad').style.display = si ? 'block' : 'none';
+}
+document.getElementById('bloque-movilidad').style.display = 'none';
+
+function toggleVehiculos(si) {
+  document.getElementById('bloque-vehiculos').style.display = si ? 'block' : 'none';
+}
+
+function agregarVehiculo() {
+  const tbody = document.getElementById('vehiculos-body');
+  const fila = document.createElement('tr');
+  fila.innerHTML = `
+    <td><select><option>Auto</option><option>Camioneta</option><option>Moto</option><option>Utilitario / furgón</option><option>Camión</option><option>Otro</option></select></td>
+    <td><input type="text" placeholder="Ej: ABC 123"></td>
+    <td><button class="btn-remove" onclick="quitarFila(this)">✕</button></td>
+  `;
+  tbody.appendChild(fila);
+}
+
+function toggleMant(si) {
+  document.getElementById('campo-mant').style.display = si ? 'block' : 'none';
+}
+document.querySelectorAll('input[name="mantenimiento"]').forEach(r => {
+  if (r.value !== 'urgente') r.addEventListener('change', () => toggleMant(false));
+});
+</script>
+</body>
+</html>
